@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mariscos El Chino</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-image: url("{{ url_for('static', filename='fondo.jpg') }}");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    color: #fff;
+}
+
+.overlay {
+    background: rgba(0,0,0,0.85);
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.banner img {
+    width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    margin-bottom: 20px;
+}
+
+.card {
+    background: rgba(20,20,20,0.95);
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    border: none;
+}
+
+button {
+    background: #1f1f1f;
+    color: #fff;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin: 4px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #333;
+}
+
+.seleccionado {
+    background: #2ecc71 !important;
+}
+</style>
+</head>
+
+<body>
+<div class="overlay">
+
+<!-- BANNER -->
+<div class="banner">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="Mariscos El Chino">
+</div>
+
+<!-- CREAR MESA -->
+<div class="card">
+    <form method="POST">
+        <input type="text" name="nombre" placeholder="Nombre de la mesa" required>
+        <button name="accion" value="crear_mesa">Crear mesa</button>
+    </form>
+</div>
+
+<!-- AGREGAR PEDIDOS -->
+{% if mesa_activa %}
+<div class="card">
+    <h3>🍽️ Mesa activa: {{ mesa_activa }}</h3>
+    {% for platillo, precio in menu.items() %}
+    <form method="POST" style="display:inline-block;">
+        <input type="hidden" name="platillo" value="{{ platillo }}">
+        <button name="accion" value="agregar_pedido">
+            {{ platillo }} (${{ precio }})
+        </button>
+    </form>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- MESAS -->
+{% for mesa, data in mesas.items() %}
+<div class="card">
+    <h3>📂 {{ mesa }}</h3>
+
+    {% if not data.cuenta_separada %}
+    <form method="POST">
+        <input type="hidden" name="mesa" value="{{ mesa }}">
+        <button name="accion" value="activar_separada">Cuenta separada</button>
+    </form>
+    {% endif %}
+
+    {% set total_sep = 0 %}
+
+    {% for p in data.pedidos %}
+        {% if p.seleccionado %}
+            {% set total_sep = total_sep + p.precio %}
+        {% endif %}
+        <form method="POST">
+            {{ p.nombre }} - ${{ p.precio }}
+            {% if data.cuenta_separada %}
+            <input type="hidden" name="mesa" value="{{ mesa }}">
+            <input type="hidden" name="index" value="{{ loop.index0 }}">
+            <button
+                class="{{ 'seleccionado' if p.seleccionado else '' }}"
+                name="accion"
+                value="seleccionar">
+                ✔
+            </button>
+            {% endif %}
+        </form>
+    {% endfor %}
+
+    <p><b>Total mesa completa: ${{ data.total }}</b></p>
+
+    {% if data.cuenta_separada %}
+    <p style="color:#2ecc71;">
+        <b>Total cuenta separada: ${{ total_sep }}</b>
+    </p>
+    {% endif %}
+</div>
+{% endfor %}
+
+</div>
+</body>
+</html>
